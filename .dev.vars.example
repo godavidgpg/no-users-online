@@ -1,0 +1,3 @@
+AI_PROVIDER=gemini
+GEMINI_MODEL=gemini-3-flash-preview
+GEMINI_API_KEY=replace_with_your_google_ai_studio_key

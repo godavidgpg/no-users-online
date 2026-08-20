@@ -1,19 +1,62 @@
-# vinext-starter
+# 접속자 없음
 
-A clean full-stack starter running on
-[vinext](https://github.com/cloudflare/vinext), with optional Cloudflare D1 and
-Drizzle support.
+한국 대학 익명 커뮤니티를 배경으로 한 1–4인 나폴리탄 호러 추리 게임이다. 플레이어만 현장을 직접 조사할 수 있고, 괴물 계정은 대화에서 인간이 흘린 정보와 말투를 기억해 다른 플레이어를 속인다.
 
 ## Prerequisites
 
 - Node.js `>=22.13.0`
-- Linux with `flock`, `curl`, and GNU `timeout`
+- Git
+- 로컬 실행만 할 때는 Cloudflare 계정이 필요하지 않음
+- 실제 공개 배포에는 Cloudflare 계정이 필요함
+
+## Codex에서 로컬 실행
+
+1. 이 저장소를 clone하거나 ZIP을 풀고, `package.json`이 있는 루트 폴더를 Codex 로컬 프로젝트로 연다.
+2. 의존성과 로컬 D1 스키마를 준비한다.
+
+```bash
+npm ci
+npm run db:migrate:local
+```
+
+3. Gemini를 로컬에서 시험하려면 `.dev.vars.example`을 `.dev.vars`로 복사하고 `GEMINI_API_KEY` 값만 교체한다. `.dev.vars`는 Git에서 제외된다.
+4. 개발 서버를 시작한다.
+
+```bash
+npm run dev
+```
+
+키가 없거나 Gemini 요청이 실패하면 게임은 자동으로 로컬 회상 엔진을 사용한다.
+
+## 사용자 소유 Cloudflare에 공개 배포
+
+비밀번호나 API 키를 소스에 넣지 않는다. 로그인과 Gemini 키 입력은 터미널에서 열리는 보안 입력 또는 브라우저 승인 화면에서만 수행한다.
+
+```bash
+npm run cloudflare:login
+npm run cloudflare:setup
+npm run db:migrate:remote
+npm run secret:gemini
+npm run deploy:cloudflare
+```
+
+- `cloudflare:setup`은 아시아·태평양 리전에 D1 데이터베이스를 만들거나 기존 `no-users-online-db`를 찾아 `wrangler.json`에 연결한다.
+- `secret:gemini`는 키를 Cloudflare Secret으로 저장한다. GitHub와 브라우저 응답에는 포함되지 않는다.
+- 이후 수정본은 `npm test` 후 `npm run deploy:cloudflare`로 다시 배포할 수 있다.
+
+## Gemini 런타임
+
+- 기본 제공자: `gemini`
+- 기본 모델: `gemini-3-flash-preview`
+- 개발 비밀값: `.dev.vars`의 `GEMINI_API_KEY`
+- 운영 비밀값: Cloudflare Worker Secret `GEMINI_API_KEY`
+- API 호출 위치: 서버 라우트만 사용하며 브라우저에 키를 보내지 않음
 
 ## Sites Lifecycle
 
 The Sites lifecycle CLI runs the locked dependency install before returning this checkout. Edit the source under `app/`, then checkpoint when a coherent milestone is ready to inspect or share. The remote Sites builder runs `npm run build` against the pushed commit. Do not repeat install or build as a normal pre-checkpoint step.
 
-This starter does not use `wrangler.jsonc`.
+독립 Cloudflare 배포 설정은 `wrangler.json`, ChatGPT Sites 배포 식별자는 `.openai/hosting.json`에 분리되어 있다.
 
 `install:ci` is intentionally a single, non-retrying `npm ci`. It refuses a concurrent install for the same project, consumes a matching image-seeded npm cache with `--prefer-offline` while retaining registry fallback for a missing cache object, otherwise downloads and verifies the complete vinext tarball recorded in `package-lock.json`, limits npm to one socket, and terminates a stalled install. `build` applies a short timeout and then validates the Sites artifact. These helpers target Linux and use GNU `timeout`; they are not native macOS scripts.
 
